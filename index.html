@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Code Check Report — 2026-06-30</title>
+<style>
+  :root{
+    --bg: #0f1216;
+    --panel: #161a20;
+    --panel-border: #262b33;
+    --text: #e6e9ee;
+    --text-dim: #8b93a1;
+    --mono: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+    --crit: #ff5470;
+    --high: #ff9f43;
+    --med:  #ffd166;
+    --low:  #6fcf97;
+    --row-hover: #1d222a;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    padding: 28px;
+  }
+  .wrap{max-width:1180px;margin:0 auto;}
+  header{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-end;
+    flex-wrap:wrap;
+    gap:16px;
+    margin-bottom:18px;
+    padding-bottom:16px;
+    border-bottom:1px solid var(--panel-border);
+  }
+  h1{
+    font-size:18px;
+    font-weight:600;
+    margin:0 0 4px 0;
+    letter-spacing:0.2px;
+  }
+  .subtitle{color:var(--text-dim); font-size:13px;}
+  .summary{
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+  }
+  .chip{
+    font-family:var(--mono);
+    font-size:12px;
+    padding:6px 10px;
+    border-radius:6px;
+    border:1px solid var(--panel-border);
+    background:var(--panel);
+    color:var(--text-dim);
+  }
+  .chip b{color:var(--text); font-weight:600;}
+  .chip.crit b{color:var(--crit);}
+  .chip.high b{color:var(--high);}
+  .chip.med b{color:var(--med);}
+  .chip.low b{color:var(--low);}
+
+  .controls{
+    display:flex;
+    gap:10px;
+    margin-bottom:14px;
+    flex-wrap:wrap;
+    align-items:center;
+  }
+  input[type="text"]{
+    background:var(--panel);
+    border:1px solid var(--panel-border);
+    color:var(--text);
+    padding:8px 12px;
+    border-radius:6px;
+    font-size:13px;
+    width:260px;
+    outline:none;
+  }
+  input[type="text"]:focus{border-color:#3b4250;}
+  .sev-filter{display:flex; gap:6px;}
+  .sev-btn{
+    font-family:var(--mono);
+    font-size:11px;
+    letter-spacing:0.5px;
+    padding:7px 11px;
+    border-radius:6px;
+    border:1px solid var(--panel-border);
+    background:var(--panel);
+    color:var(--text-dim);
+    cursor:pointer;
+    transition: all .12s ease;
+  }
+  .sev-btn.active{ color:var(--bg); font-weight:700; }
+  .sev-btn[data-sev="CRITICAL"].active{ background:var(--crit); border-color:var(--crit);}
+  .sev-btn[data-sev="HIGH"].active{ background:var(--high); border-color:var(--high);}
+  .sev-btn[data-sev="MEDIUM"].active{ background:var(--med); border-color:var(--med);}
+  .sev-btn[data-sev="LOW"].active{ background:var(--low); border-color:var(--low);}
+  .sev-btn[data-sev="ALL"].active{ background:var(--text); border-color:var(--text);}
+
+  .count-note{color:var(--text-dim); font-size:12px; margin-left:auto;}
+
+  table{
+    width:100%;
+    border-collapse:collapse;
+    background:var(--panel);
+    border:1px solid var(--panel-border);
+    border-radius:8px;
+    overflow:hidden;
+  }
+  thead th{
+    text-align:left;
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:0.6px;
+    color:var(--text-dim);
+    padding:12px 14px;
+    border-bottom:1px solid var(--panel-border);
+    cursor:pointer;
+    user-select:none;
+    white-space:nowrap;
+  }
+  thead th:hover{color:var(--text);}
+  thead th.sorted::after{
+    content: attr(data-arrow);
+    margin-left:5px;
+    color:var(--text);
+  }
+  tbody td{
+    padding:11px 14px;
+    border-bottom:1px solid var(--panel-border);
+    font-size:13px;
+    vertical-align:middle;
+  }
+  tbody tr:last-child td{border-bottom:none;}
+  tbody tr:hover{background:var(--row-hover);}
+  .check-id{font-family:var(--mono); font-size:12.5px; color:var(--text);}
+  .reason-code{font-family:var(--mono); font-size:11.5px; color:var(--text-dim); display:block; margin-top:2px;}
+  .num{font-family:var(--mono); text-align:right;}
+  .pct-cell{display:flex; align-items:center; gap:10px; justify-content:flex-end;}
+  .pct-bar-track{width:64px; height:5px; background:#252b34; border-radius:3px; overflow:hidden;}
+  .pct-bar-fill{height:100%; border-radius:3px;}
+  .pct-val{font-family:var(--mono); width:50px; text-align:right;}
+
+  .badge{
+    display:inline-block;
+    font-family:var(--mono);
+    font-size:10.5px;
+    font-weight:700;
+    letter-spacing:0.5px;
+    padding:3px 8px;
+    border-radius:4px;
+  }
+  .badge.CRITICAL{ background:rgba(255,84,112,0.15); color:var(--crit); border:1px solid rgba(255,84,112,0.4);}
+  .badge.HIGH{ background:rgba(255,159,67,0.15); color:var(--high); border:1px solid rgba(255,159,67,0.4);}
+  .badge.MEDIUM{ background:rgba(255,209,102,0.15); color:var(--med); border:1px solid rgba(255,209,102,0.4);}
+  .badge.LOW{ background:rgba(111,207,151,0.15); color:var(--low); border:1px solid rgba(111,207,151,0.4);}
+
+  .denom{color:var(--text-dim); font-size:11px;}
+  footer{margin-top:14px; color:var(--text-dim); font-size:11.5px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Code Check Report</h1>
+      <div class="subtitle">Data fetch: 2026-06-30 &nbsp;·&nbsp; source: report_by_reason_with_applicable</div>
+    </div>
+    <div class="summary" id="summaryChips"></div>
+  </header>
+
+  <div class="controls">
+    <input type="text" id="searchBox" placeholder="Search check ID or reason code…">
+    <div class="sev-filter" id="sevFilter">
+      <button class="sev-btn active" data-sev="ALL">ALL</button>
+      <button class="sev-btn" data-sev="CRITICAL">CRITICAL</button>
+      <button class="sev-btn" data-sev="HIGH">HIGH</button>
+      <button class="sev-btn" data-sev="MEDIUM">MEDIUM</button>
+      <button class="sev-btn" data-sev="LOW">LOW</button>
+    </div>
+    <div class="count-note" id="countNote"></div>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th data-key="check_id">Check</th>
+        <th data-key="severity" class="sorted" data-arrow="▼">Severity</th>
+        <th data-key="calls_flagged" class="num">Calls Flagged</th>
+        <th data-key="pct_applicable" class="num">% of Applicable Calls</th>
+      </tr>
+    </thead>
+    <tbody id="tableBody"></tbody>
+  </table>
+
+  <footer>Calls Flagged = number of calls where this issue exists. % of Applicable Calls = calls flagged ÷ calls the check applies to (denominator shown on hover).</footer>
+</div>
+
+<script>
+const DATA = [{"check_id": "T1_PERSON_WORDS", "reason_code": "FORBIDDEN_PERSON_WORD", "severity": "LOW", "findings": 59615, "calls_flagged": 30020, "pct_all": 74.44, "applicable_calls": 40325, "pct_applicable": 74.45, "denominator": "calls w/ readiness/conclusion/next-step text"}, {"check_id": "B11_SPEC_INTEGRITY", "reason_code": "SPEC_PHANTOM_SOURCE", "severity": "HIGH", "findings": 6910, "calls_flagged": 4408, "pct_all": 10.93, "applicable_calls": 31770, "pct_applicable": 13.87, "denominator": "calls w/ specifications"}, {"check_id": "B11_SPEC_INTEGRITY", "reason_code": "SPEC_DUPLICATE_NAME", "severity": "MEDIUM", "findings": 1824, "calls_flagged": 1144, "pct_all": 2.84, "applicable_calls": 31770, "pct_applicable": 3.6, "denominator": "calls w/ specifications"}, {"check_id": "B24_AVAIL_BLOCKER_VS_STOCK", "reason_code": "AVAILABILITY_BLOCKER_BUT_IN_STOCK", "severity": "LOW", "findings": 1698, "calls_flagged": 1698, "pct_all": 4.21, "applicable_calls": 16322, "pct_applicable": 10.4, "denominator": "calls w/ blockers+products"}, {"check_id": "B16_PRICE_META_NO_VALUE", "reason_code": "PRICE_META_WITHOUT_VALUE", "severity": "MEDIUM", "findings": 861, "calls_flagged": 726, "pct_all": 1.8, "applicable_calls": 9702, "pct_applicable": 7.48, "denominator": "calls w/ a price object"}, {"check_id": "B33_DEAD_DEAL_STEPS", "reason_code": "LOST_BUT_SELLER_STEPS", "severity": "MEDIUM", "findings": 655, "calls_flagged": 655, "pct_all": 1.62, "applicable_calls": 40324, "pct_applicable": 1.62, "denominator": "calls w/ outcome/purpose"}, {"check_id": "B5_SCALE_COHERENCE", "reason_code": "BULK_BUT_LOW_SCALE", "severity": "LOW", "findings": 630, "calls_flagged": 630, "pct_all": 1.56, "applicable_calls": 19876, "pct_applicable": 3.17, "denominator": "calls w/ order_type+scale"}, {"check_id": "B9_QUERY_SEQUENCE", "reason_code": "SEQUENCE_GAP", "severity": "LOW", "findings": 585, "calls_flagged": 585, "pct_all": 1.45, "applicable_calls": 34442, "pct_applicable": 1.7, "denominator": "calls w/ queries"}, {"check_id": "D4_SELLER_PHONE", "reason_code": "INVALID_INDIAN_MOBILE", "severity": "MEDIUM", "findings": 434, "calls_flagged": 434, "pct_all": 1.08, "applicable_calls": 6144, "pct_applicable": 7.06, "denominator": "calls w/ a seller mobile"}, {"check_id": "B28_PURPOSE_COHERENCE", "reason_code": "CALLBACK_BUT_IRRELEVANT", "severity": "LOW", "findings": 354, "calls_flagged": 354, "pct_all": 0.88, "applicable_calls": 40324, "pct_applicable": 0.88, "denominator": "calls w/ call_purpose"}, {"check_id": "B10_SPEC_VALUE", "reason_code": "SPEC_OPEN_WITHOUT_VALUE", "severity": "LOW", "findings": 326, "calls_flagged": 263, "pct_all": 0.65, "applicable_calls": 31770, "pct_applicable": 0.83, "denominator": "calls w/ specifications"}, {"check_id": "B19_QTY_INTEGRITY", "reason_code": "QTY_UNIT_WITHOUT_VALUE", "severity": "MEDIUM", "findings": 316, "calls_flagged": 238, "pct_all": 0.59, "applicable_calls": 15268, "pct_applicable": 1.56, "denominator": "calls w/ qty/MOQ"}, {"check_id": "C3_ORDER_VALUE_SANITY", "reason_code": "PRICE_QTY_UNIT_DIM_MISMATCH", "severity": "MEDIUM", "findings": 307, "calls_flagged": 251, "pct_all": 0.62, "applicable_calls": 4956, "pct_applicable": 5.06, "denominator": "calls w/ price+qty units"}, {"check_id": "B8_MOQ_VS_QTY", "reason_code": "QTY_BELOW_MOQ_BUT_ACCEPTED", "severity": "LOW", "findings": 284, "calls_flagged": 243, "pct_all": 0.6, "applicable_calls": 1579, "pct_applicable": 15.39, "denominator": "calls w/ MOQ+qty values"}, {"check_id": "S5_MAX_LENGTH", "reason_code": "STRING_TOO_LONG", "severity": "MEDIUM", "findings": 277, "calls_flagged": 273, "pct_all": 0.68, "applicable_calls": 40326, "pct_applicable": 0.68, "denominator": "all calls"}, {"check_id": "B18_STOCK_INTEGRITY", "reason_code": "INTERESTED_BUT_NAMELESS", "severity": "MEDIUM", "findings": 265, "calls_flagged": 201, "pct_all": 0.5, "applicable_calls": 37120, "pct_applicable": 0.54, "denominator": "calls w/ products"}, {"check_id": "D5_PHONE_IDENTITY", "reason_code": "BUYER_EQUALS_SELLER_PHONE", "severity": "HIGH", "findings": 259, "calls_flagged": 259, "pct_all": 0.64, "applicable_calls": 4096, "pct_applicable": 6.32, "denominator": "calls w/ both mobiles"}, {"check_id": "B28_PURPOSE_COHERENCE", "reason_code": "IRRELEVANT_BUT_RICH", "severity": "MEDIUM", "findings": 251, "calls_flagged": 251, "pct_all": 0.62, "applicable_calls": 40324, "pct_applicable": 0.62, "denominator": "calls w/ call_purpose"}, {"check_id": "B30_INTENT_VS_PRODUCTS", "reason_code": "HIGH_INTENT_NO_PRODUCT", "severity": "MEDIUM", "findings": 194, "calls_flagged": 194, "pct_all": 0.48, "applicable_calls": 40325, "pct_applicable": 0.48, "denominator": "calls w/ intent/readiness"}, {"check_id": "D3_PHONE_FORMAT", "reason_code": "INVALID_INDIAN_MOBILE", "severity": "MEDIUM", "findings": 179, "calls_flagged": 179, "pct_all": 0.44, "applicable_calls": 15949, "pct_applicable": 1.12, "denominator": "calls w/ a buyer mobile"}, {"check_id": "B5_SCALE_COHERENCE", "reason_code": "SAMPLE_BUT_HIGH_SCALE", "severity": "LOW", "findings": 167, "calls_flagged": 167, "pct_all": 0.41, "applicable_calls": 19876, "pct_applicable": 0.84, "denominator": "calls w/ order_type+scale"}, {"check_id": "B19_QTY_INTEGRITY", "reason_code": "QTY_VALUE_WITHOUT_UNIT", "severity": "LOW", "findings": 132, "calls_flagged": 107, "pct_all": 0.27, "applicable_calls": 15268, "pct_applicable": 0.7, "denominator": "calls w/ qty/MOQ"}, {"check_id": "T2_ENGLISH_ONLY", "reason_code": "NON_ENGLISH_CHARS", "severity": "LOW", "findings": 127, "calls_flagged": 119, "pct_all": 0.3, "applicable_calls": 40324, "pct_applicable": 0.3, "denominator": "calls w/ reasoning/notes text"}, {"check_id": "B9_QUERY_SEQUENCE", "reason_code": "SEQUENCE_DUPLICATE", "severity": "LOW", "findings": 108, "calls_flagged": 108, "pct_all": 0.27, "applicable_calls": 34442, "pct_applicable": 0.31, "denominator": "calls w/ queries"}, {"check_id": "B17_REACTION_INTEGRITY", "reason_code": "REACTION_CATEGORY_WITHOUT_QUOTE", "severity": "LOW", "findings": 105, "calls_flagged": 88, "pct_all": 0.22, "applicable_calls": 5197, "pct_applicable": 1.69, "denominator": "calls w/ a price reaction"}, {"check_id": "B10_SPEC_VALUE", "reason_code": "SPEC_STATED_WITHOUT_VALUE", "severity": "CRITICAL", "findings": 94, "calls_flagged": 68, "pct_all": 0.17, "applicable_calls": 31770, "pct_applicable": 0.21, "denominator": "calls w/ specifications"}, {"check_id": "C5_MOQ_QTY_UNIT", "reason_code": "MOQ_QTY_UNIT_DIM_MISMATCH", "severity": "MEDIUM", "findings": 81, "calls_flagged": 72, "pct_all": 0.18, "applicable_calls": 1588, "pct_applicable": 4.53, "denominator": "calls w/ MOQ+qty units"}, {"check_id": "B5_SCALE_COHERENCE", "reason_code": "RETAIL_BUT_HIGH_SCALE", "severity": "LOW", "findings": 75, "calls_flagged": 75, "pct_all": 0.19, "applicable_calls": 19876, "pct_applicable": 0.38, "denominator": "calls w/ order_type+scale"}, {"check_id": "D6_LOCATION", "reason_code": "STATE_NOT_RECOGNIZED", "severity": "LOW", "findings": 74, "calls_flagged": 73, "pct_all": 0.18, "applicable_calls": 5003, "pct_applicable": 1.46, "denominator": "calls w/ a state"}, {"check_id": "B25_ORDER_TYPE_DETAIL", "reason_code": "ORDER_TYPE_DETAIL_WITHOUT_OTHER", "severity": "MEDIUM", "findings": 61, "calls_flagged": 61, "pct_all": 0.15, "applicable_calls": 471, "pct_applicable": 12.95, "denominator": "calls w/ order_type_detail"}, {"check_id": "B31_LANGUAGE_VALIDITY", "reason_code": "LANGUAGE_NOT_RECOGNIZED", "severity": "LOW", "findings": 57, "calls_flagged": 57, "pct_all": 0.14, "applicable_calls": 40295, "pct_applicable": 0.14, "denominator": "calls w/ a language"}, {"check_id": "S6_REQUIRED_EMPTY", "reason_code": "REQUIRED_FIELD_EMPTY", "severity": "MEDIUM", "findings": 52, "calls_flagged": 52, "pct_all": 0.13, "applicable_calls": 40326, "pct_applicable": 0.13, "denominator": "all calls"}, {"check_id": "B6_STOCK_VS_OUTCOME", "reason_code": "ORDER_ON_OUT_OF_STOCK", "severity": "LOW", "findings": 51, "calls_flagged": 51, "pct_all": 0.13, "applicable_calls": 37119, "pct_applicable": 0.14, "denominator": "calls w/ outcome+products"}, {"check_id": "D4_SELLER_PHONE", "reason_code": "PLACEHOLDER_MOBILE", "severity": "MEDIUM", "findings": 46, "calls_flagged": 46, "pct_all": 0.11, "applicable_calls": 6144, "pct_applicable": 0.75, "denominator": "calls w/ a seller mobile"}, {"check_id": "B11_SPEC_INTEGRITY", "reason_code": "SPEC_VALUE_WITHOUT_NAME", "severity": "HIGH", "findings": 39, "calls_flagged": 19, "pct_all": 0.05, "applicable_calls": 31770, "pct_applicable": 0.06, "denominator": "calls w/ specifications"}, {"check_id": "B18_STOCK_INTEGRITY", "reason_code": "NOT_SOLD_BUT_PRICED", "severity": "HIGH", "findings": 37, "calls_flagged": 33, "pct_all": 0.08, "applicable_calls": 37120, "pct_applicable": 0.09, "denominator": "calls w/ products"}, {"check_id": "B23_ACCEPTED_VS_PRICE_BLOCKER", "reason_code": "ACCEPTED_BUT_PRICE_BLOCKED", "severity": "MEDIUM", "findings": 33, "calls_flagged": 33, "pct_all": 0.08, "applicable_calls": 3039, "pct_applicable": 1.09, "denominator": "calls w/ reaction+blockers"}, {"check_id": "C1_NUMERIC_BOUNDS", "reason_code": "GST_PCT_NOT_A_SLAB", "severity": "HIGH", "findings": 23, "calls_flagged": 12, "pct_all": 0.03, "applicable_calls": 17877, "pct_applicable": 0.07, "denominator": "calls w/ a numeric field"}, {"check_id": "B15_DELIVERY_COHERENCE", "reason_code": "DELIVERY_FLAG_CONTRADICTS_TEXT", "severity": "HIGH", "findings": 22, "calls_flagged": 22, "pct_all": 0.05, "applicable_calls": 723, "pct_applicable": 3.04, "denominator": "calls w/ a delivery-charge flag"}, {"check_id": "B1_LANG_CLOSURE", "reason_code": "PRIMARY_LANG_NOT_IN_LIST", "severity": "MEDIUM", "findings": 15, "calls_flagged": 15, "pct_all": 0.04, "applicable_calls": 40173, "pct_applicable": 0.04, "denominator": "calls w/ primary+all langs"}, {"check_id": "B27_REPEAT_VS_ORDERTYPE", "reason_code": "REPEAT_BUYER_BUT_ONETIME", "severity": "LOW", "findings": 15, "calls_flagged": 15, "pct_all": 0.04, "applicable_calls": 17544, "pct_applicable": 0.09, "denominator": "calls w/ repeat_buyer+order_type"}, {"check_id": "B15_DELIVERY_COHERENCE", "reason_code": "DELIVERY_INCLUDED_BUT_CHARGED", "severity": "HIGH", "findings": 14, "calls_flagged": 12, "pct_all": 0.03, "applicable_calls": 723, "pct_applicable": 1.66, "denominator": "calls w/ a delivery-charge flag"}, {"check_id": "B20_CATEGORY_REASON", "reason_code": "CATEGORY_NAME_WITHOUT_REASON", "severity": "LOW", "findings": 14, "calls_flagged": 9, "pct_all": 0.02, "applicable_calls": 18844, "pct_applicable": 0.05, "denominator": "calls w/ a most_specific_category"}, {"check_id": "C1_NUMERIC_BOUNDS", "reason_code": "DELIVERY_NON_POSITIVE", "severity": "MEDIUM", "findings": 13, "calls_flagged": 12, "pct_all": 0.03, "applicable_calls": 17877, "pct_applicable": 0.07, "denominator": "calls w/ a numeric field"}, {"check_id": "B2_OUTCOME_NEEDS_PRODUCT", "reason_code": "ORDER_WITHOUT_PRODUCT", "severity": "HIGH", "findings": 10, "calls_flagged": 10, "pct_all": 0.02, "applicable_calls": 40324, "pct_applicable": 0.02, "denominator": "calls w/ call_outcome"}, {"check_id": "B27_REPEAT_VS_ORDERTYPE", "reason_code": "ONETIME_FLAG_BUT_RECURRING", "severity": "LOW", "findings": 8, "calls_flagged": 8, "pct_all": 0.02, "applicable_calls": 17544, "pct_applicable": 0.05, "denominator": "calls w/ repeat_buyer+order_type"}, {"check_id": "B32_NEXT_STEP_FORMAT", "reason_code": "NEXT_STEP_NOT_ACTIONABLE", "severity": "LOW", "findings": 8, "calls_flagged": 7, "pct_all": 0.02, "applicable_calls": 34066, "pct_applicable": 0.02, "denominator": "calls w/ next-step items"}, {"check_id": "B3_GST_COHERENCE", "reason_code": "GST_FLAG_CONTRADICTS_TEXT", "severity": "HIGH", "findings": 8, "calls_flagged": 8, "pct_all": 0.02, "applicable_calls": 3341, "pct_applicable": 0.24, "denominator": "calls w/ a product GST block"}, {"check_id": "S6_REQUIRED_EMPTY", "reason_code": "REQUIRED_KEY_MISSING", "severity": "MEDIUM", "findings": 8, "calls_flagged": 1, "pct_all": 0.0, "applicable_calls": 40326, "pct_applicable": 0.0, "denominator": "all calls"}, {"check_id": "B29_COMMITTED_NONE_INTERESTED", "reason_code": "COMMITTED_BUT_NONE_INTERESTED", "severity": "MEDIUM", "findings": 6, "calls_flagged": 6, "pct_all": 0.01, "applicable_calls": 37119, "pct_applicable": 0.02, "denominator": "calls w/ outcome+products"}, {"check_id": "B9_QUERY_SEQUENCE", "reason_code": "SEQUENCE_NOT_POSITIVE_INT", "severity": "LOW", "findings": 6, "calls_flagged": 6, "pct_all": 0.01, "applicable_calls": 34442, "pct_applicable": 0.02, "denominator": "calls w/ queries"}, {"check_id": "B7_INTEREST_VS_READINESS", "reason_code": "READY_BUT_NOT_INTERESTED", "severity": "LOW", "findings": 3, "calls_flagged": 3, "pct_all": 0.01, "applicable_calls": 40325, "pct_applicable": 0.01, "denominator": "calls w/ deal_readiness"}, {"check_id": "C1_NUMERIC_BOUNDS", "reason_code": "PRICE_NON_POSITIVE", "severity": "CRITICAL", "findings": 3, "calls_flagged": 3, "pct_all": 0.01, "applicable_calls": 17877, "pct_applicable": 0.02, "denominator": "calls w/ a numeric field"}, {"check_id": "B22_READINESS_VS_OUTCOME", "reason_code": "HOT_BUT_LOST", "severity": "MEDIUM", "findings": 2, "calls_flagged": 2, "pct_all": 0.0, "applicable_calls": 40324, "pct_applicable": 0.0, "denominator": "calls w/ readiness+outcome"}, {"check_id": "C1_NUMERIC_BOUNDS", "reason_code": "IMPLAUSIBLE_MAGNITUDE", "severity": "MEDIUM", "findings": 2, "calls_flagged": 2, "pct_all": 0.0, "applicable_calls": 17877, "pct_applicable": 0.01, "denominator": "calls w/ a numeric field"}, {"check_id": "B19_QTY_INTEGRITY", "reason_code": "MOQ_UNIT_WITHOUT_VALUE", "severity": "MEDIUM", "findings": 1, "calls_flagged": 1, "pct_all": 0.0, "applicable_calls": 15268, "pct_applicable": 0.01, "denominator": "calls w/ qty/MOQ"}, {"check_id": "B22_READINESS_VS_OUTCOME", "reason_code": "COLD_BUT_COMMITTED", "severity": "MEDIUM", "findings": 1, "calls_flagged": 1, "pct_all": 0.0, "applicable_calls": 40324, "pct_applicable": 0.0, "denominator": "calls w/ readiness+outcome"}, {"check_id": "B7_INTEREST_VS_READINESS", "reason_code": "HOT_BUT_IRRELEVANT", "severity": "LOW", "findings": 1, "calls_flagged": 1, "pct_all": 0.0, "applicable_calls": 40325, "pct_applicable": 0.0, "denominator": "calls w/ deal_readiness"}, {"check_id": "C1_NUMERIC_BOUNDS", "reason_code": "GST_PCT_NOT_INTEGER", "severity": "MEDIUM", "findings": 1, "calls_flagged": 1, "pct_all": 0.0, "applicable_calls": 17877, "pct_applicable": 0.01, "denominator": "calls w/ a numeric field"}, {"check_id": "C1_NUMERIC_BOUNDS", "reason_code": "QUANTITY_NON_POSITIVE", "severity": "HIGH", "findings": 1, "calls_flagged": 1, "pct_all": 0.0, "applicable_calls": 17877, "pct_applicable": 0.01, "denominator": "calls w/ a numeric field"}, {"check_id": "S1_STRUCTURE", "reason_code": "MISSING_TOP_KEYS", "severity": "CRITICAL", "findings": 1, "calls_flagged": 1, "pct_all": 0.0, "applicable_calls": 40326, "pct_applicable": 0.0, "denominator": "all calls"}]
+;
+
+const SEV_ORDER = { CRITICAL: 0, HIGH: 1, MEDIUM: 2, LOW: 3 };
+const SEV_COLOR = { CRITICAL: 'var(--crit)', HIGH: 'var(--high)', MEDIUM: 'var(--med)', LOW: 'var(--low)' };
+
+let state = {
+  sort: { key: 'severity', dir: 1 },
+  sev: 'ALL',
+  search: ''
+};
+
+function renderSummary(){
+  const counts = { CRITICAL:0, HIGH:0, MEDIUM:0, LOW:0 };
+  DATA.forEach(d => counts[d.severity]++);
+  const chips = [
+    `<div class="chip"><b>${DATA.length}</b> checks</div>`,
+    `<div class="chip crit">CRITICAL <b>${counts.CRITICAL}</b></div>`,
+    `<div class="chip high">HIGH <b>${counts.HIGH}</b></div>`,
+    `<div class="chip med">MEDIUM <b>${counts.MEDIUM}</b></div>`,
+    `<div class="chip low">LOW <b>${counts.LOW}</b></div>`,
+  ];
+  document.getElementById('summaryChips').innerHTML = chips.join('');
+}
+
+function getFiltered(){
+  let rows = DATA.slice();
+  if(state.sev !== 'ALL') rows = rows.filter(r => r.severity === state.sev);
+  if(state.search.trim()){
+    const q = state.search.trim().toLowerCase();
+    rows = rows.filter(r =>
+      r.check_id.toLowerCase().includes(q) ||
+      r.reason_code.toLowerCase().includes(q)
+    );
+  }
+  const { key, dir } = state.sort;
+  rows.sort((a,b) => {
+    let av = a[key], bv = b[key];
+    if(key === 'severity'){ av = SEV_ORDER[av]; bv = SEV_ORDER[bv]; }
+    if(av < bv) return -1 * dir;
+    if(av > bv) return 1 * dir;
+    // secondary sort: pct_applicable desc within same primary key
+    if(a.pct_applicable !== b.pct_applicable) return b.pct_applicable - a.pct_applicable;
+    return 0;
+  });
+  return rows;
+}
+
+function render(){
+  const rows = getFiltered();
+  document.getElementById('countNote').textContent = `Showing ${rows.length} of ${DATA.length} checks`;
+  const maxPct = Math.max(...DATA.map(d => d.pct_applicable));
+  document.getElementById('tableBody').innerHTML = rows.map(r => `
+    <tr>
+      <td>
+        <span class="check-id">${r.check_id}</span>
+        <span class="reason-code">${r.reason_code}</span>
+      </td>
+      <td><span class="badge ${r.severity}">${r.severity}</span></td>
+      <td class="num">${r.calls_flagged.toLocaleString()}</td>
+      <td>
+        <div class="pct-cell" title="Denominator: ${r.denominator} (${r.applicable_calls.toLocaleString()} calls)">
+          <div class="pct-bar-track"><div class="pct-bar-fill" style="width:${(r.pct_applicable/maxPct*100).toFixed(1)}%; background:${SEV_COLOR[r.severity]}"></div></div>
+          <div class="pct-val">${r.pct_applicable.toFixed(2)}%</div>
+        </div>
+      </td>
+    </tr>
+  `).join('');
+}
+
+document.querySelectorAll('thead th[data-key]').forEach(th => {
+  th.addEventListener('click', () => {
+    const key = th.dataset.key;
+    if(state.sort.key === key){
+      state.sort.dir *= -1;
+    } else {
+      state.sort.key = key;
+      state.sort.dir = 1;
+    }
+    document.querySelectorAll('thead th').forEach(t => t.classList.remove('sorted'));
+    th.classList.add('sorted');
+    th.dataset.arrow = state.sort.dir === 1 ? '▲' : '▼';
+    render();
+  });
+});
+
+document.querySelectorAll('.sev-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.sev-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.sev = btn.dataset.sev;
+    render();
+  });
+});
+
+document.getElementById('searchBox').addEventListener('input', (e) => {
+  state.search = e.target.value;
+  render();
+});
+
+renderSummary();
+render();
+</script>
+</body>
+</html>
